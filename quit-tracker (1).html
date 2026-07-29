@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Quit Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1E1B19">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1E1B19;
+    --card: #28231D;
+    --card-border: #3A342B;
+    --text: #F1E9DC;
+    --muted: #9C9082;
+    --good: #7FA37E;
+    --bad: #C1694A;
+    --ember: #C99A4E;
+    --ember-dim: #8C6C36;
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Manrope', -apple-system, sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 24px) 16px calc(env(safe-area-inset-bottom, 24px) + 16px);
+    display: flex;
+    justify-content: center;
+  }
+  .app{ width: 100%; max-width: 460px; padding-top: 12px; }
+
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .hero{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 28px 20px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .hero-label{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .timer{
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: clamp(38px, 12vw, 56px);
+    letter-spacing: 0.01em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-sub{
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .hero-sub span{ color: var(--text); font-weight: 600; }
+  .hero-record{
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--good);
+    display: none;
+  }
+  .hero-record.show{ display: block; }
+
+  .cta{
+    width: 100%;
+    border: none;
+    border-radius: 18px;
+    padding: 20px 16px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    color: #1E1B19;
+    background: var(--ember);
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .cta:active{ transform: scale(0.97); background: var(--ember-dim); }
+  .cta:focus-visible{ outline: 3px solid var(--text); outline-offset: 3px; }
+
+  .undo{
+    display: block;
+    text-align: center;
+    margin: 10px auto 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Manrope', sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .undo:focus-visible{ outline: 2px solid var(--muted); outline-offset: 2px; }
+  .undo:disabled{ opacity: 0.35; text-decoration: none; cursor: default; }
+
+  .tag-panel{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+    display: none;
+  }
+  .tag-panel.show{ display: block; }
+  .tag-panel-label{
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .tag-chips{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag-chip{
+    background: transparent;
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tag-chip:hover{ border-color: var(--ember); }
+  .tag-chip:focus-visible{ outline: 2px solid var(--ember); outline-offset: 2px; }
+  .tag-skip{
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 7px 4px;
+    font-family: 'Manrope', sans-serif;
+  }
+
+  .stats{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .stat{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 14px 14px 12px;
+  }
+  .stat.today{ grid-column: 1 / -1; }
+  .stat-top-row{ display:flex; align-items:baseline; justify-content:space-between; }
+  .stat-label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .stat-value{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat.today .stat-value{ font-size: 34px; }
+  .stat-value.good{ color: var(--good); }
+  .stat-value.bad{ color: var(--bad); }
+  .stat-value.flat{ color: var(--muted); }
+
+  .goal-row{ margin-top: 12px; }
+  .goal-bar-track{
+    background: #1E1B19;
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .goal-bar-fill{
+    height: 100%;
+    border-radius: 999px;
+    background: var(--good);
+    transition: width 0.2s ease;
+  }
+  .goal-bar-fill.over{ background: var(--bad); }
+  .goal-text{ font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .goal-link{
+    background: none;
+    border: none;
+    color: var(--ember);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 8px 0 0;
+    font-family: 'Manrope', sans-serif;
+  }
+
+  .trend{ margin-top: 20px; }
+  .trend-heading{
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .trend-card{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 14px 12px 10px;
+  }
+
+  .history{ margin-top: 22px; }
+  .history-toggle{
+    width: 100%;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 8px 2px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-toggle:focus-visible{ outline: 2px solid var(--muted); outline-offset: 2px; }
+  .chevron{ transition: transform 0.15s ease; }
+  .chevron.open{ transform: rotate(90deg); }
+
+  .day-group{ margin-top: 8px; }
+  .day-heading{
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    margin: 14px 0 6px 2px;
+  }
+  .entry{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .entry .time{ font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .entry .tag-select{
+    background: #1E1B19;
+    color: var(--muted);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: 'Manrope', sans-serif;
+    padding: 4px 8px;
+    flex: 1;
+    margin: 0 8px;
+  }
+  .entry .tag-select:focus-visible{ outline: 2px solid var(--ember); }
+  .entry button.delete{
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 6px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .entry button.delete:hover{ color: var(--bad); }
+  .entry button.delete:focus-visible{ outline: 2px solid var(--muted); outline-offset: 2px; }
+
+  .empty{
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 16px 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow" id="dateLabel"></div>
+
+  <div class="hero">
+    <div class="hero-label">Time since last one</div>
+    <div class="timer" id="timerDisplay">—</div>
+    <div class="hero-sub" id="lastTimeLabel">No cigarettes logged yet.</div>
+    <div class="hero-record" id="heroRecord">Longer than your previous best</div>
+  </div>
+
+  <button class="cta" id="logButton">I smoked one</button>
+  <button class="undo" id="undoButton" disabled>Undo last entry</button>
+
+  <div class="tag-panel" id="tagPanel">
+    <div class="tag-panel-label">What prompted it? (optional)</div>
+    <div class="tag-chips" id="tagChips"></div>
+    <button class="tag-skip" id="tagSkip">Skip</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat today">
+      <div class="stat-top-row">
+        <div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="todayCount">0</div>
+        </div>
+      </div>
+      <div class="goal-row" id="goalRow"></div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Personal best</div>
+      <div class="stat-value" id="personalBest">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg. gap (7d)</div>
+      <div class="stat-value" id="avgGap">—</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">Vs. yesterday</div>
+      <div class="stat-value" id="vsYesterday">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Vs. last month</div>
+      <div class="stat-value" id="vsMonth">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Vs. last year</div>
+      <div class="stat-value" id="vsYear">—</div>
+    </div>
+  </div>
+
+  <div class="trend">
+    <div class="trend-heading">Last 14 days</div>
+    <div class="trend-card">
+      <div id="trendChart"></div>
+    </div>
+  </div>
+
+  <div class="history">
+    <button class="history-toggle" id="historyToggle">
+      <span>History</span>
+      <span class="chevron" id="historyChevron">›</span>
+    </button>
+    <div id="historyBody" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'quit-tracker-log-v1';
+  var GOAL_KEY = 'quit-tracker-goal-v1';
+  var TAGS = ['Stress','Coffee','After meal','Social','Boredom','Other'];
+
+  function loadLog(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return [];
+      var arr = JSON.parse(raw);
+      if(!Array.isArray(arr)) return [];
+      return arr.map(function(e){
+        if(typeof e === 'string') return { t: e, tag: null };
+        return { t: e.t, tag: e.tag || null };
+      });
+    }catch(e){ return []; }
+  }
+  function saveLog(log){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(log)); }catch(e){}
+  }
+  function loadGoal(){
+    try{
+      var raw = localStorage.getItem(GOAL_KEY);
+      if(!raw) return null;
+      var n = parseInt(raw, 10);
+      return isNaN(n) || n <= 0 ? null : n;
+    }catch(e){ return null; }
+  }
+  function saveGoal(n){
+    try{
+      if(n === null) localStorage.removeItem(GOAL_KEY);
+      else localStorage.setItem(GOAL_KEY, String(n));
+    }catch(e){}
+  }
+
+  var log = loadLog();
+  var goal = loadGoal();
+
+  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
+  function daysInMonth(year, monthIndex){ return new Date(year, monthIndex+1, 0).getDate(); }
+  function countBetween(startInclusive, endExclusive){
+    var s = startInclusive.getTime(), e = endExclusive.getTime();
+    var c = 0;
+    for(var i=0;i<log.length;i++){
+      var t = new Date(log[i].t).getTime();
+      if(t >= s && t < e) c++;
+    }
+    return c;
+  }
+  function fmtTime(d){
+    return d.toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+  }
+  function fmtDate(d){
+    return d.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  }
+  function pad(n){ return n < 10 ? '0'+n : ''+n; }
+  function formatDuration(ms){
+    var totalMinutes = Math.round(ms/60000);
+    var days = Math.floor(totalMinutes/1440);
+    var hours = Math.floor((totalMinutes%1440)/60);
+    var mins = totalMinutes%60;
+    if(days > 0) return days+'d '+hours+'h';
+    if(hours > 0) return hours+'h '+mins+'m';
+    return mins+'m';
+  }
+
+  function computePct(curr, prev){
+    if(prev === 0){
+      if(curr === 0) return { text: 'No change', cls: 'flat' };
+      return { text: 'New', cls: 'bad' };
+    }
+    var pct = ((curr - prev) / prev) * 100;
+    var rounded = Math.round(pct);
+    if(rounded === 0) return { text: 'No change', cls: 'flat' };
+    var arrow = rounded < 0 ? '↓' : '↑';
+    var cls = rounded < 0 ? 'good' : 'bad';
+    return { text: arrow + ' ' + Math.abs(rounded) + '%', cls: cls };
+  }
+
+  function sortedTimes(){
+    return log.map(function(e){ return new Date(e.t).getTime(); }).sort(function(a,b){ return a-b; });
+  }
+
+  function personalBestMs(){
+    var times = sortedTimes();
+    if(times.length < 2) return null;
+    var best = 0;
+    for(var i=1;i<times.length;i++){
+      var gap = times[i] - times[i-1];
+      if(gap > best) best = gap;
+    }
+    return best;
+  }
+
+  function avgGapMs(days){
+    var now = new Date();
+    var windowStart = addDays(now, -days).getTime();
+    var times = sortedTimes().filter(function(t){ return t >= windowStart; });
+    if(times.length < 2) return null;
+    var total = 0;
+    for(var i=1;i<times.length;i++){ total += times[i]-times[i-1]; }
+    return total / (times.length-1);
+  }
+
+  function render(){
+    var now = new Date();
+    document.getElementById('dateLabel').textContent = fmtDate(now);
+
+    var todayStart = startOfDay(now);
+    var todayEnd = addDays(todayStart, 1);
+    var yesterdayStart = addDays(todayStart, -1);
+
+    var todayCount = countBetween(todayStart, todayEnd);
+    var yesterdayCount = countBetween(yesterdayStart, todayStart);
+
+    document.getElementById('todayCount').textContent = todayCount;
+    setStat('vsYesterday', computePct(todayCount, yesterdayCount));
+
+    var thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    var daysElapsedThisMonth = now.getDate();
+    var thisMonthCount = countBetween(thisMonthStart, todayEnd);
+    var thisMonthAvg = thisMonthCount / daysElapsedThisMonth;
+
+    var lastMonthDate = new Date(now.getFullYear(), now.getMonth()-1, 1);
+    var lastMonthEnd = thisMonthStart;
+    var lastMonthCount = countBetween(lastMonthDate, lastMonthEnd);
+    var lastMonthDays = daysInMonth(lastMonthDate.getFullYear(), lastMonthDate.getMonth());
+    var lastMonthAvg = lastMonthCount / lastMonthDays;
+    setStat('vsMonth', computePct(thisMonthAvg, lastMonthAvg));
+
+    var thisYearStart = new Date(now.getFullYear(), 0, 1);
+    var dayOfYear = Math.round((todayEnd - thisYearStart) / 86400000);
+    var thisYearCount = countBetween(thisYearStart, todayEnd);
+    var thisYearAvg = thisYearCount / dayOfYear;
+
+    var lastYearStart = new Date(now.getFullYear()-1, 0, 1);
+    var lastYearRangeEnd = addDays(lastYearStart, dayOfYear);
+    var lastYearCount = countBetween(lastYearStart, lastYearRangeEnd);
+    var lastYearAvg = lastYearCount / dayOfYear;
+    setStat('vsYear', computePct(thisYearAvg, lastYearAvg));
+
+    var best = personalBestMs();
+    document.getElementById('personalBest').textContent = best === null ? '—' : formatDuration(best);
+    var avg7 = avgGapMs(7);
+    document.getElementById('avgGap').textContent = avg7 === null ? '—' : formatDuration(avg7);
+
+    renderGoal(todayCount);
+    renderTimer(best);
+    document.getElementById('undoButton').disabled = log.length === 0;
+    renderTrend(now);
+    renderHistory(now);
+  }
+
+  function setStat(id, result){
+    var el = document.getElementById(id);
+    el.textContent = result.text;
+    el.className = 'stat-value ' + result.cls;
+  }
+
+  function renderGoal(todayCount){
+    var row = document.getElementById('goalRow');
+    if(goal === null){
+      row.innerHTML = '<button class="goal-link" id="setGoalBtn">Set a daily goal</button>';
+      document.getElementById('setGoalBtn').addEventListener('click', promptGoal);
+      return;
+    }
+    var pct = Math.min(100, Math.round((todayCount/goal)*100));
+    var over = todayCount > goal;
+    row.innerHTML =
+      '<div class="goal-bar-track"><div class="goal-bar-fill' + (over ? ' over' : '') + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="goal-text">' + todayCount + ' of ' + goal + ' today &middot; <button class="goal-link" id="editGoalBtn" style="padding:0;">Edit goal</button></div>';
+    document.getElementById('editGoalBtn').addEventListener('click', promptGoal);
+  }
+
+  function promptGoal(){
+    var input = window.prompt('Daily cigarette goal (cigarettes per day):', goal || '');
+    if(input === null) return;
+    var n = parseInt(input, 10);
+    goal = (isNaN(n) || n <= 0) ? null : n;
+    saveGoal(goal);
+    render();
+  }
+
+  var timerInterval = null;
+  function renderTimer(best){
+    var display = document.getElementById('timerDisplay');
+    var subLabel = document.getElementById('lastTimeLabel');
+    var recordLabel = document.getElementById('heroRecord');
+    if(timerInterval) clearInterval(timerInterval);
+
+    if(log.length === 0){
+      display.textContent = '—';
+      subLabel.textContent = 'No cigarettes logged yet.';
+      recordLabel.classList.remove('show');
+      return;
+    }
+
+    var times = sortedTimes();
+    var last = new Date(times[times.length-1]);
+    subLabel.innerHTML = 'Last one at <span>' + fmtTime(last) + '</span>';
+
+    function tick(){
+      var diff = Math.max(0, Date.now() - last.getTime());
+      var totalSeconds = Math.floor(diff/1000);
+      var h = Math.floor(totalSeconds/3600);
+      var m = Math.floor((totalSeconds%3600)/60);
+      var s = totalSeconds%60;
+      display.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+      if(best !== null && diff > best){
+        recordLabel.classList.add('show');
+      }else{
+        recordLabel.classList.remove('show');
+      }
+    }
+    tick();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function renderTrend(now){
+    var container = document.getElementById('trendChart');
+    var days = 14;
+    var counts = [];
+    var labels = [];
+    for(var i=days-1;i>=0;i--){
+      var dayStart = addDays(startOfDay(now), -i);
+      var dayEnd = addDays(dayStart, 1);
+      counts.push(countBetween(dayStart, dayEnd));
+      labels.push(dayStart.toLocaleDateString(undefined, { weekday: 'narrow' }));
+    }
+    var maxVal = Math.max.apply(null, counts.concat(goal || 0, 1));
+    var w = 320, h = 110, barGap = 4;
+    var barWidth = (w - barGap*(days-1)) / days;
+    var svg = '<svg viewBox="0 0 ' + w + ' ' + (h+20) + '" width="100%" style="display:block;">';
+
+    if(goal !== null){
+      var goalY = h - (goal/maxVal)*h;
+      svg += '<line x1="0" y1="' + goalY + '" x2="' + w + '" y2="' + goalY + '" stroke="#9C9082" stroke-width="1" stroke-dasharray="3,3" />';
+    }
+
+    counts.forEach(function(c, idx){
+      var barH = c === 0 ? 2 : Math.max(4, (c/maxVal)*h);
+      var x = idx * (barWidth + barGap);
+      var y = h - barH;
+      var color = goal !== null ? (c > goal ? '#C1694A' : '#7FA37E') : '#C99A4E';
+      svg += '<rect x="' + x + '" y="' + y + '" width="' + barWidth + '" height="' + barH + '" rx="2" fill="' + color + '"></rect>';
+      svg += '<text x="' + (x + barWidth/2) + '" y="' + (h+14) + '" font-size="8" fill="#9C9082" text-anchor="middle" font-family="Manrope, sans-serif">' + labels[idx] + '</text>';
+    });
+    svg += '</svg>';
+    container.innerHTML = svg;
+  }
+
+  function renderHistory(now){
+    var body = document.getElementById('historyBody');
+    if(log.length === 0){
+      body.innerHTML = '<div class="empty">Nothing logged yet. When you have a cigarette, tap the button above.</div>';
+      return;
+    }
+
+    var sorted = log.map(function(e, idx){ return { t: new Date(e.t), tag: e.tag, index: idx }; })
+                     .sort(function(a,b){ return a.t - b.t; });
+
+    var groups = {};
+    var order = [];
+    for(var i=sorted.length-1;i>=0;i--){
+      var item = sorted[i];
+      var dayStart = startOfDay(item.t);
+      var key = dayStart.getTime();
+      if(!groups[key]){ groups[key] = []; order.push(key); }
+      groups[key].push(item);
+    }
+
+    var todayKey = startOfDay(now).getTime();
+    var yesterdayKey = addDays(startOfDay(now), -1).getTime();
+
+    var html = '';
+    order.forEach(function(key){
+      var label;
+      if(key === todayKey) label = 'Today';
+      else if(key === yesterdayKey) label = 'Yesterday';
+      else label = fmtDate(new Date(key));
+
+      html += '<div class="day-group"><div class="day-heading">' + label + ' &middot; ' + groups[key].length + '</div>';
+      groups[key].forEach(function(item){
+        var options = '<option value="">No tag</option>' + TAGS.map(function(tag){
+          return '<option value="' + tag + '"' + (item.tag === tag ? ' selected' : '') + '>' + tag + '</option>';
+        }).join('');
+        html += '<div class="entry">' +
+                  '<span class="time">' + fmtTime(item.t) + '</span>' +
+                  '<select class="tag-select" data-index="' + item.index + '">' + options + '</select>' +
+                  '<button class="delete" data-index="' + item.index + '" aria-label="Delete this entry">&times;</button>' +
+                '</div>';
+      });
+      html += '</div>';
+    });
+    body.innerHTML = html;
+
+    body.querySelectorAll('button.delete').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var idx = parseInt(btn.getAttribute('data-index'), 10);
+        log.splice(idx, 1);
+        saveLog(log);
+        render();
+      });
+    });
+    body.querySelectorAll('select.tag-select').forEach(function(sel){
+      sel.addEventListener('change', function(){
+        var idx = parseInt(sel.getAttribute('data-index'), 10);
+        log[idx].tag = sel.value || null;
+        saveLog(log);
+      });
+    });
+  }
+
+  function showTagPanel(){
+    var chips = document.getElementById('tagChips');
+    chips.innerHTML = TAGS.map(function(tag){
+      return '<button class="tag-chip" data-tag="' + tag + '">' + tag + '</button>';
+    }).join('');
+    chips.querySelectorAll('.tag-chip').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        log[log.length-1].tag = btn.getAttribute('data-tag');
+        saveLog(log);
+        hideTagPanel();
+        renderHistory(new Date());
+      });
+    });
+    document.getElementById('tagPanel').classList.add('show');
+  }
+  function hideTagPanel(){
+    document.getElementById('tagPanel').classList.remove('show');
+  }
+
+  document.getElementById('logButton').addEventListener('click', function(){
+    log.push({ t: new Date().toISOString(), tag: null });
+    saveLog(log);
+    render();
+    showTagPanel();
+  });
+
+  document.getElementById('undoButton').addEventListener('click', function(){
+    if(log.length === 0) return;
+    log.pop();
+    saveLog(log);
+    hideTagPanel();
+    render();
+  });
+
+  document.getElementById('tagSkip').addEventListener('click', hideTagPanel);
+
+  var historyOpen = false;
+  document.getElementById('historyToggle').addEventListener('click', function(){
+    historyOpen = !historyOpen;
+    document.getElementById('historyBody').style.display = historyOpen ? 'block' : 'none';
+    document.getElementById('historyChevron').classList.toggle('open', historyOpen);
+  });
+
+  render();
+  setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>
